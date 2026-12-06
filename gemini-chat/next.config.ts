@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["10.141.152.187"],
+  allowedDevOrigins: ["10.13.155.187"],
+  serverExternalPackages: ["pdf-parse", "mammoth"],
 };
 
 export default nextConfig;

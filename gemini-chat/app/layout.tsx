@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import SessionWrapper from "@/components/SessionWrapper";
 
 export const metadata: Metadata = {
   title: "Onyx AI",
@@ -14,7 +15,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="flex h-screen overflow-hidden bg-[#0D0D0D] text-[#F5F5F5]">
-        {children}
+        <SessionWrapper>{children}</SessionWrapper>
       </body>
     </html>
   );

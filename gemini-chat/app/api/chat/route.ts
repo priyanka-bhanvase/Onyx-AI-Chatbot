@@ -13,10 +13,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "API key not configured" }, { status: 500 });
     }
 
-    const contents = messages.map((msg: any) => ({
-      role: msg.role === "assistant" ? "model" : "user",
-      parts: [{ text: msg.content }],
-    }));
+    const contents = messages.map((msg: any) => {
+      const parts: any[] = [];
+
+      // Text + extracted text from DOCX/TXT documents
+  const docContext = (msg.attachments || [])
+    .filter((a: any) => a.kind === "document" && a.extractedText)
+    .map((a: any) => `\n\n[Attached file: ${a.name}]\n${a.extractedText}`)
+    .join("");
+
+      parts.push({ text: msg.content + docContext });
+
+      // Images and PDFs as inline data — Gemini reads both natively
+  for (const att of msg.attachments || []) {
+    if (att.base64 && (att.kind === "image" || att.mimeType === "application/pdf")) {
+      parts.push({ inlineData: { mimeType: att.mimeType, data: att.base64 } });
+    }
+  }
+
+      return {
+        role: msg.role === "assistant" ? "model" : "user",
+        parts,
+      };
+    });
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
