@@ -6,6 +6,7 @@ import ChatWindow from "@/components/ChatWindow";
 import ChatInput from "@/components/ChatInput";
 import { Chat, Message, Attachment } from "@/types";
 import { loadChats, saveChats } from "@/lib/storage";
+import { encodeChat } from "@/lib/shareLink";
 
 
 // Detect if a message is asking for image generation
@@ -85,21 +86,13 @@ useEffect(() => {
 async function shareChat() {
   if (!activeChat || activeChat.messages.length === 0) return;
 
-  const response = await fetch("/api/share", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      id: activeChat.id,
-      title: activeChat.title,
-      messages: activeChat.messages.map((m) => ({ role: m.role, content: m.content })),
-    }),
-  });
+  const link = `${window.location.origin}/share/chat#${encodeChat(
+    activeChat.title,
+    activeChat.messages
+  )}`;
 
-  const data = await response.json();
-  if (data.url) {
-    await navigator.clipboard.writeText(data.url);
-    alert(`Share link copied to clipboard!\n\n${data.url}\n\nAnyone with this link can view the conversation.`);
-  }
+  await navigator.clipboard.writeText(link);
+  alert(`Share link copied to clipboard!\n\nAnyone with this link can view the conversation.`);
 }
 
   // ── Export: PDF ──
