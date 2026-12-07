@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { stripMarkdown } from "@/lib/plainText";
 
 const QUICK_PROMPTS = [
   { icon: "💻", label: "Explain Code",   prompt: "Explain this code snippet to me: " },
@@ -27,7 +28,7 @@ interface ChatWindowProps {
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   async function handleCopy() {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(stripMarkdown(text));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -46,7 +47,7 @@ function CopyButton({ text }: { text: string }) {
 function CodeBlock({ language, children }: { language: string; children: string }) {
   const [copied, setCopied] = useState(false);
   async function handleCopy() {
-    await navigator.clipboard.writeText(children);
+    await navigator.clipboard.writeText(stripMarkdown(children));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }

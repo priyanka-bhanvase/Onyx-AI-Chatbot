@@ -1,5 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 
+const MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+
+async function callGemini(apiKey: string, body: unknown) {
+  let lastRes: Response | null = null;
+
+  for (const model of MODELS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      );
+      if (res.ok) return res;
+      lastRes = res;
+      // Only retry on overload or rate limit
+      if (res.status !== 503 && res.status !== 429) return res;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  return lastRes!;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { messages } = await req.json();
@@ -39,21 +64,35 @@ export async function POST(req: NextRequest) {
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents,
-        systemInstruction: {
-          parts: [{ text: "You are Onyx AI, a sophisticated and helpful AI assistant. Format responses with markdown — use code blocks for code, bold for emphasis, and bullet points for lists." }]
-        },
-        generationConfig: {
-          temperature: 0.9,
-          maxOutputTokens: 2048,
-        },
-      }),
-    });
+    // const response = await fetch(url, {
+    //   method: "POST",
+    //   headers: { "Content-Type": "application/json" },
+    //   body: JSON.stringify({
+    //     contents,
+    //     systemInstruction: {
+    //       parts: [{ text: "You are Onyx AI, a sophisticated and helpful AI assistant. Format responses with markdown — use code blocks for code, bold for emphasis, and bullet points for lists." }]
+    //     },
+    //     generationConfig: {
+    //       temperature: 0.9,
+    //       maxOutputTokens: 2048,
+    //     },
+    //   }),
+    // });
 
+    const requestBody = {
+  contents,
+  systemInstruction: {
+    parts: [{ text: "You are Onyx AI, a sophisticated and helpful AI assistant. Format responses with markdown — use code blocks for code, bold for emphasis, and bullet points for lists." }],
+  },
+  generationConfig: {
+    temperature: 0.9,
+    maxOutputTokens: 2048,
+  },
+};
+
+
+
+    const response = await callGemini(apiKey, requestBody);
     const data = await response.json();
 
     if (!response.ok) {

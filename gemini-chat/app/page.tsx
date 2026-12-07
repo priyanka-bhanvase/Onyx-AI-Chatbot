@@ -6,7 +6,7 @@ import ChatWindow from "@/components/ChatWindow";
 import ChatInput from "@/components/ChatInput";
 import { Chat, Message, Attachment } from "@/types";
 import { loadChats, saveChats } from "@/lib/storage";
-
+import { stripMarkdown } from "@/lib/plainText";
 
 // Detect if a message is asking for image generation
 function isImagePrompt(text: string): boolean {
@@ -80,27 +80,7 @@ useEffect(() => {
     );
   }
 
-  // ── Export: TXT ──
-  // ── Share chat (Web Share API → clipboard fallback) ──
-async function shareChat() {
-  if (!activeChat || activeChat.messages.length === 0) return;
-
-  const response = await fetch("/api/share", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      id: activeChat.id,
-      title: activeChat.title,
-      messages: activeChat.messages.map((m) => ({ role: m.role, content: m.content })),
-    }),
-  });
-
-  const data = await response.json();
-  if (data.url) {
-    await navigator.clipboard.writeText(data.url);
-    alert(`Share link copied to clipboard!\n\n${data.url}\n\nAnyone with this link can view the conversation.`);
-  }
-}
+  
 
   // ── Export: PDF ──
  async function exportPDF() {
@@ -161,7 +141,7 @@ async function shareChat() {
     const text = activeChat.messages
       .map((m) => `${m.role === "user" ? "You" : "Onyx AI"}:\n${m.content}`)
       .join("\n\n---\n\n");
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(stripMarkdown(text));
   }
   // Retry — resend a user message fresh
 function handleRetry(content: string, attachments?: Attachment[]) {
@@ -325,7 +305,7 @@ function handleEditMessage(messageId: string, newContent: string) {
   <div className="hidden md:flex items-center justify-end gap-2 px-4 py-2 border-b border-[#2A2A2A] bg-[#111111]">
     <span className="text-[#606060] text-xs mr-1">Export:</span>
     <ExportButton onClick={exportPDF} icon="pdf" label="PDF" />
-    <ShareButton onShare={shareChat} />         {/* ← replaces TXT */}
+    
     <CopyAllButton onCopy={copyChat} />
   </div>
 )}
